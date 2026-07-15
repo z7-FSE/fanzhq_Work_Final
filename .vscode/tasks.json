@@ -1,0 +1,31 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "期末作业：运行M1-M4全流程",
+      "type": "shell",
+      "command": "${command:python.interpreterPath}",
+      "args": ["main.py", "--no-qa"],
+      "options": {"cwd": "${workspaceFolder}"},
+      "problemMatcher": [],
+      "group": {"kind": "build", "isDefault": true}
+    },
+    {
+      "label": "期末作业：启动Gradio",
+      "type": "shell",
+      "command": "${command:python.interpreterPath}",
+      "args": ["app.py"],
+      "options": {"cwd": "${workspaceFolder}"},
+      "problemMatcher": []
+    },
+    {
+      "label": "期末作业：运行单元测试",
+      "type": "shell",
+      "command": "${command:python.interpreterPath}",
+      "args": ["-m", "unittest", "discover", "-s", "tests", "-v"],
+      "options": {"cwd": "${workspaceFolder}"},
+      "problemMatcher": [],
+      "group": "test"
+    }
+  ]
+}

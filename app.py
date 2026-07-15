@@ -25,14 +25,16 @@ def load_system() -> TaxiQASystem:
     trips = clean_trip_data(raw)
     model_bundle = load_model_bundle(ROOT / "outputs")
     lookup = load_zone_lookup(ROOT / "data/taxi_zone_lookup.csv")
-    return TaxiQASystem(trips, lookup, model_bundle, ROOT / "outputs", ROOT / "docs/LLM_SYSTEM_PROMPT.md")
+    system = TaxiQASystem(trips, lookup, model_bundle, ROOT / "outputs", ROOT / "docs/LLM_SYSTEM_PROMPT.md")
+    system.save_supporting_statistics()
+    return system
 
 
 def build_app(system: TaxiQASystem | None = None):
     try:
         import gradio as gr
     except ImportError as exc:
-        raise RuntimeError("可视化界面需要 Gradio，请先执行 pip install gradio") from exc
+        raise RuntimeError("Gradio或其依赖无法加载，请重新执行 pip install -r requirements.txt") from exc
     qa_system = system or load_system()
 
     def ask(question: str):

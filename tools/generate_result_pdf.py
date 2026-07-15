@@ -140,6 +140,7 @@ def build_story(s):
     metrics = pd.read_csv(ROOT / "outputs/m3_model_metrics.csv")
     quality = pd.read_csv(ROOT / "outputs/data_quality_report.csv")
     congestion = pd.read_csv(ROOT / "outputs/m2_4_congestion_data.csv")
+    report_chars = len((ROOT / "人机协作报告.md").read_text(encoding="utf-8"))
 
     # 第1页：封面和仓库地址
     story += [Spacer(1, 18 * mm)]
@@ -185,22 +186,15 @@ def build_story(s):
         ["M1", "全量质量报告、清洗、时间与衍生特征", "3486579条有效行程"],
         ["M2", "四项分析、5张中文图、GeoPandas地图", "m2_1 至 m2_4"],
         ["M3", "PyTorch与随机森林8:2对比", "MAE / RMSE"],
-        ["M4", "7类规则问答、Gradio、大模型兜底", "数字+解释+路径"],
+        ["M4", "8类规则问答、Gradio、大模型兜底", "数字+解释+路径"],
     ]
     story += [make_table(overview, [20 * mm, 90 * mm, 44 * mm], font_size=9), Spacer(1, 6 * mm)]
     story += [p("说明：PDF 中的数字、图表和问答案例均由项目对官方 parquet 全量运行后生成。", s["small"])]
 
-    # 第2页：M1
-    story += [PageBreak(), p("1　全流程与数据质量（M1）", s["h1"])]
-    terminal = (
-        "[M1] 原始数据：3,724,889 行，20 列<br/>"
-        "[M1] 清洗后保留 3,486,579 行（93.60%）<br/>"
-        "[M2] 四项分析和区域地图已保存到 outputs/<br/>"
-        "[M3] 训练样本 17,856，测试样本 4,464<br/>"
-        "[M4] 已验证7类本地问题"
-    )
-    story += [p(terminal, s["code"])]
-    story += [p("图1　主程序关键终端输出（整理为等宽结果块）", s["caption"])]
+    # 第2页：VS Code真实运行截图与M1
+    story += [PageBreak(), p("1　真实运行证据与数据质量（M1）", s["h1"])]
+    story += [image("outputs/screenshots/vscode_full_run.png", 172 * mm, 88 * mm)]
+    story += [p("图1　VS Code 集成终端实际执行全流程后的输出截图。可见M1-M4依次完成及两种模型的真实指标。", s["caption"])]
     story += [p("质量报告先统计原始数据，再执行清洗。乘客人数缺失约29.21%，按1人补齐；月份越界、非正距离、异常时长、负车费、区域编号越界等记录被删除。退款或明显异常金额不参与后续费用和需求分析。", s["body"])]
     picked = quality.loc[quality["字段"].isin(["tpep_pickup_datetime", "passenger_count", "trip_distance", "fare_amount", "total_amount"])]
     rows = [["字段", "缺失率", "异常数", "判断规则"]]
@@ -271,6 +265,7 @@ def build_story(s):
         ["区域237周一8点需求？", "两模型平均约240单", "m3_model_metrics.csv"],
         ["清洗保留多少？", "3486579条，93.60%", "data_quality_report.csv"],
         ["哪个模型更好？", "随机森林RMSE=24.48", "m3_model_metrics.csv"],
+        ["信用卡小费？", "信用卡占62.7%", "m4_payment_summary.csv"],
     ]
     story += [make_table(qa_rows, [55 * mm, 52 * mm, 47 * mm], font_size=8.4), Spacer(1, 6 * mm)]
     story += [p("问答返回格式", s["h2"])]
@@ -278,14 +273,29 @@ def build_story(s):
     extras = [
         ["附加项", "实现情况"],
         ["Gradio界面", "文本框、示例问题、回答区、关联文件下载；与命令行共用同一问答类"],
-        ["大模型API", "兼容DeepSeek/GLM/Qwen；Key从环境变量读取；无Key时本地规则仍可运行"],
+        ["大模型API", "兼容DeepSeek/GLM/Qwen；Key从环境变量读取；Mock测试验证请求与响应链路"],
         ["System Prompt", "限制只用统计摘要，区分观察和推测，预测与费用必须说明边界"],
         ["智能交通需求", "分时段运力、拥堵提醒、机场单独建模，见docs/智能交通需求说明.md"],
     ]
     story += [make_table(extras, [40 * mm, 114 * mm], font_size=8.8)]
 
-    # 第8页：提交清单
-    story += [PageBreak(), p("7　复现方法与提交清单", s["h1"])]
+    # 第8页：Gradio真实界面和接口测试证据
+    story += [PageBreak(), p("7　VS Code运行与Gradio界面证据", s["h1"])]
+    story += [image("outputs/screenshots/gradio_interface.png", 172 * mm, 112 * mm)]
+    story += [p("图8　由 VS Code 集成终端启动的 Gradio 页面。页面实际返回数字、解释和可下载的相关文件。", s["caption"])]
+    evidence = [
+        ["证据", "实际检查结果", "对应位置"],
+        ["VS Code全流程", "M1-M4退出码0，8类问答完成", "图1"],
+        ["付款问题", "信用卡占62.7%，路径指向付款统计表", "m4_payment_summary.csv"],
+        ["Gradio界面", "文本框、示例、答案和关联文件均可见", "图8、app.py"],
+        ["LLM接口", "5项单元测试通过，含OpenAI兼容请求Mock", "tests/test_project.py"],
+    ]
+    # “对应位置”列需要容纳完整的付款统计文件名，单独为该列多留一些宽度。
+    story += [make_table(evidence, [32 * mm, 73 * mm, 49 * mm], font_size=8.5), Spacer(1, 5 * mm)]
+    story += [p("说明：本次没有提交或使用真实商业API Key，因此报告只说明Mock测试通过，不把Mock响应写成真实线上调用。", s["body"])]
+
+    # 第9页：提交清单
+    story += [PageBreak(), p("8　复现方法与提交清单", s["h1"])]
     story += [p("安装和全流程运行", s["h2"])]
     story += [p("python3 -m venv .venv<br/>source .venv/bin/activate<br/>python -m pip install -r requirements.txt<br/>python main.py --no-qa", s["code"])]
     checklist = [
@@ -294,10 +304,11 @@ def build_story(s):
         ["质量报告与清洗摘要", "已生成", "outputs/data_quality_report.csv"],
         ["M2四项分析图", "已生成5张", "outputs/m2_*.png"],
         ["模型Loss与指标", "已生成", "outputs/m3_*"],
-        ["7类问答示例", "已生成", "outputs/m4_qa_examples.txt"],
+        ["8类问答示例", "已生成", "outputs/m4_qa_examples.txt"],
+        ["真实运行截图", "VS Code与Gradio各1张", "outputs/screenshots/"],
         ["Gradio与LLM附加功能", "已实现", "app.py、docs/"],
-        ["单元测试", "4项通过", "tests/test_project.py"],
-        ["人机协作报告", "4029字", "人机协作报告.md"],
+        ["单元测试", "5项通过", "tests/test_project.py"],
+        ["人机协作报告", f"{report_chars}字", "人机协作报告.md"],
     ]
     story += [make_table(checklist, [58 * mm, 34 * mm, 62 * mm], font_size=9), Spacer(1, 7 * mm)]
     story += [p("数据来源", s["h2"])]

@@ -24,7 +24,7 @@ WEEKDAY_MAP = {
     "周六": 5, "星期六": 5,
     "周日": 6, "星期日": 6, "星期天": 6,
 }
-PAYMENT_NAMES = {1: "信用卡", 2: "现金", 3: "免费", 4: "争议", 5: "未知", 6: "作废"}
+PAYMENT_NAMES = {0: "未上报", 1: "信用卡", 2: "现金", 3: "免费", 4: "争议", 5: "未知", 6: "作废"}
 
 
 @dataclass
@@ -74,6 +74,18 @@ class TaxiQASystem:
         else:
             self.fare_slope, self.fare_intercept = 3.0, 3.0
         self.system_prompt_path = Path(system_prompt_path) if system_prompt_path else None
+
+    def save_supporting_statistics(self) -> Path:
+        """保存付款问答实际使用的统计表，确保回答给出的文件路径与问题直接相关。"""
+        tip_median = self.trips.groupby("payment_type")["tip_rate"].median().mul(100)
+        summary = self.payment_counts.rename_axis("payment_type").rename("订单量").reset_index()
+        summary["付款方式"] = summary["payment_type"].map(PAYMENT_NAMES).fillna("其他")
+        summary["订单占比(%)"] = (summary["订单量"] / len(self.trips) * 100).round(2)
+        summary["小费率中位数(%)"] = summary["payment_type"].map(tip_median).round(2)
+        path = self.output_dir / "m4_payment_summary.csv"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        summary.to_csv(path, index=False, encoding="utf-8-sig")
+        return path
 
     @staticmethod
     def _top_n(question: str, default: int = 10) -> int:
@@ -178,7 +190,7 @@ class TaxiQASystem:
         return QAResponse(
             f"{PAYMENT_NAMES.get(top_type, str(top_type))}占 {share:.1f}%",
             f"最常见付款方式为{PAYMENT_NAMES.get(top_type, top_type)}；信用卡行程的小费率中位数为{self.card_tip_rate * 100:.1f}%。现金小费通常不会完整记录，不能直接横向解释。",
-            "outputs/m2_4_congestion_data.csv",
+            "outputs/m4_payment_summary.csv",
             "付款方式",
         )
 
@@ -290,4 +302,3 @@ def run_cli(system: TaxiQASystem) -> None:
             print("示例：几点订单最多 / 前5热门上车区域 / 5英里车费多少 / 预测区域237周一8点需求 / 周末和工作日谁更多")
             continue
         print(system.answer(question).format())
-

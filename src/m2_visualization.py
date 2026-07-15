@@ -43,7 +43,8 @@ def _save(fig: plt.Figure, path: Path) -> None:
 
 
 def plot_demand_pattern(trips: pd.DataFrame, output_path: Path) -> pd.DataFrame:
-    # 工作日有23天、周末只有8天，直接画全月总量会夸大工作日差异，因此先算每日每小时订单量再取平均。
+    # 2026年1月有22个工作日、9个周末日。两类日期天数不同，直接画全月总量会夸大工作日差异，
+    # 所以先统计“每天-每小时”的订单量，再分别计算工作日和周末的日均值，保证比较口径一致。
     daily_hourly = (
         trips.groupby(["pickup_date", "is_weekend", "hour"])
         .size()
@@ -123,6 +124,10 @@ def plot_fare_factors(trips: pd.DataFrame, output_path: Path) -> pd.DataFrame:
 
 def plot_congestion_insight(trips: pd.DataFrame, output_path: Path) -> pd.DataFrame:
     """自选分析：速度比订单量更直接地反映道路拥堵及乘客时间成本。"""
+    # 分析思路：订单量只能说明“有多少需求”，不能说明车辆是否能高效完成行程。因此按上车小时同时
+    # 比较中位速度、中位时长与低于10mph的行程占比。中位数可以降低少数超长行程的影响；低速占比
+    # 则能反映拥堵影响了多大比例的乘客。把这三项和订单高峰对照，可以判断调度是否会把车辆继续
+    # 集中到已经拥堵的区域，为“需求预测 + 道路效率”联合调度提供依据。
     hourly = trips.groupby("hour").agg(
         中位速度=("avg_speed_mph", "median"),
         中位时长=("duration_min", "median"),

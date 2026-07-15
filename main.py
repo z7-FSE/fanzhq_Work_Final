@@ -45,6 +45,7 @@ def save_qa_examples(system: TaxiQASystem) -> None:
         "预测区域237周一8点的需求",
         "数据清洗后保留了多少记录？",
         "两个模型哪个效果更好？",
+        "信用卡付款的小费情况怎么样？",
     ]
     lines = ["M4 问答运行示例", "=" * 40]
     for question in questions:
@@ -59,8 +60,9 @@ def main() -> None:
     run_m2(trips, ROOT / "data", ROOT / "outputs")
     model_bundle, _, _ = run_m3(trips, ROOT / "outputs", epochs=args.epochs)
     system = build_qa_system(trips, model_bundle)
+    system.save_supporting_statistics()
     save_qa_examples(system)
-    print("[M4] 已验证7类本地问题，示例保存在 outputs/m4_qa_examples.txt")
+    print("[M4] 已验证8类本地问题，示例保存在 outputs/m4_qa_examples.txt")
     print("\n全部模块执行完成。")
 
     if args.ui:
@@ -73,4 +75,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

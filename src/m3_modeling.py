@@ -18,6 +18,13 @@ from sklearn.preprocessing import StandardScaler
 
 
 SEED = 42
+# 输入特征的选择理由：
+# 1. hour_sin/hour_cos：出租车需求有24小时周期，用正余弦避免把23点和0点误认为相距很远；
+# 2. weekday_sin/weekday_cos：一周需求同样循环，周日和周一在时间上相邻；
+# 3. is_weekend：周末的夜间出行结构与工作日通勤不同，单独标记便于模型学习这种整体差异；
+# 4. is_peak：工作日早晚高峰是明确的交通机制，显式特征能帮助模型识别需求突增；
+# 5. day_index：表示样本在1月内的位置，用来吸收月初、月末及短期趋势，但不把日期当类别硬编码。
+# 区域编号另用 embedding 表示，因为 LocationID 只是标签，不存在数值大小关系。
 NUMERIC_FEATURES = [
     "hour_sin",
     "hour_cos",
@@ -68,7 +75,7 @@ def build_demand_samples(trips: pd.DataFrame, top_zone_count: int = 30) -> pd.Da
     ).astype("int8")
     samples["day_index"] = (samples["pickup_date"] - samples["pickup_date"].min()).dt.days
 
-    # 小时和星期都是周期变量，正余弦特征能表达23点与0点、周日与周一相邻。
+    # 与上面的特征设计一致，这里把两个周期变量转换为连续的二维圆周坐标。
     samples["hour_sin"] = np.sin(2 * np.pi * samples["hour"] / 24)
     samples["hour_cos"] = np.cos(2 * np.pi * samples["hour"] / 24)
     samples["weekday_sin"] = np.sin(2 * np.pi * samples["weekday"] / 7)
@@ -86,7 +93,7 @@ def _torch_classes():
     class DemandNet(nn.Module):
         def __init__(self, zone_count: int, numeric_count: int, embedding_dim: int = 10):
             super().__init__()
-            # 区域编号本身没有大小关系，用 embedding 学每个区域的需求特征。
+            # 区域编号本身没有大小关系，用 embedding 学每个区域独有的需求模式。
             self.zone_embedding = nn.Embedding(zone_count, embedding_dim)
             self.regressor = nn.Sequential(
                 nn.Linear(embedding_dim + numeric_count, 64),
