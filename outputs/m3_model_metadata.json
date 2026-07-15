@@ -1,0 +1,16 @@
+{
+  "random_seed": 42,
+  "split": "80%训练集 / 20%测试集，random_state=42",
+  "top_zone_count": 30,
+  "sample_count": 22320,
+  "features": [
+    "区域embedding",
+    "hour_sin",
+    "hour_cos",
+    "weekday_sin",
+    "weekday_cos",
+    "is_weekend",
+    "is_peak",
+    "day_index"
+  ]
+}
